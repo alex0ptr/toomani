@@ -81,6 +81,22 @@ go run github.com/alex0ptr/toomani@latest github \
   > mani.yml
 ```
 
+### GitHub Enterprise Server
+
+Use the `--host` flag or `GITHUB_HOST` env var to point to your GitHub Enterprise Server instance.
+Provide only the hostname — the API path `/api/v3` is appended automatically:
+
+```shell
+export GITHUB_HOST="github.mycompany.com"
+export GITHUB_TOKEN="<your token>"
+
+go run github.com/alex0ptr/toomani@latest github \
+  --owner my-team \
+  > mani.yml
+```
+
+Note that the token needs the `repo` scope to see private repositories.
+
 ### Exclude Sub-groups or Prefixes
 
 ```shell

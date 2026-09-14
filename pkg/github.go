@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/alex0ptr/toomani/business"
 	"github.com/charmbracelet/log"
@@ -17,10 +18,36 @@ type GitHub struct {
 	token   string
 }
 
-func NewGitHub(token string) *GitHub {
+func NewGitHub(baseURL, token string) *GitHub {
 	return &GitHub{
-		BaseURL: "https://api.github.com",
+		BaseURL: baseURL,
 		token:   token,
+	}
+}
+
+// GitHubAPIBaseURL derives the REST API root from a host name.
+// An empty host or github.com yields the public API, a GitHub Enterprise Server
+// host yields https://<host>/api/v3.
+func GitHubAPIBaseURL(host string) string {
+	scheme := "https"
+	if rest, ok := strings.CutPrefix(host, "http://"); ok {
+		scheme, host = "http", rest
+	} else if rest, ok := strings.CutPrefix(host, "https://"); ok {
+		host = rest
+	}
+	host = strings.Trim(host, "/")
+	host = strings.TrimSuffix(host, "/api/v3")
+	host = strings.TrimSuffix(host, "/api/v4")
+	host = strings.Trim(host, "/")
+
+	switch {
+	case host == "" || host == "github.com":
+		return "https://api.github.com"
+	// Enterprise Cloud with data residency already points at the API subdomain.
+	case strings.HasPrefix(host, "api."):
+		return fmt.Sprintf("%s://%s", scheme, host)
+	default:
+		return fmt.Sprintf("%s://%s/api/v3", scheme, host)
 	}
 }
 

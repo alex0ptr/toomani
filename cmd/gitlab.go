@@ -22,19 +22,19 @@ func NewGitlabCmd() *cobra.Command {
 It crawls repositories from a provided group and creates a mani.yml file, so that you can use it with mani.
 `,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
-			if err := viper.BindEnv("host", "GITLAB_HOST"); err != nil {
+			if err := viper.BindEnv("gitlab.host", "GITLAB_HOST"); err != nil {
 				return err
 			}
-			if err := viper.BindEnv("token", "GITLAB_TOKEN"); err != nil {
+			if err := viper.BindEnv("gitlab.token", "GITLAB_TOKEN"); err != nil {
 				return err
 			}
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if vHost := viper.GetString("host"); host == "gitlab.com" && vHost != "" {
+			if vHost := viper.GetString("gitlab.host"); !cmd.Flags().Changed("host") && vHost != "" {
 				host = vHost
 			}
-			if vToken := viper.GetString("token"); token == "" && vToken != "" {
+			if vToken := viper.GetString("gitlab.token"); token == "" && vToken != "" {
 				token = vToken
 			}
 
@@ -54,8 +54,8 @@ It crawls repositories from a provided group and creates a mani.yml file, so tha
 
 	cmd.PersistentFlags().StringVarP(&host, "host", "h", "gitlab.com", "The hostname of the GitLab instance.")
 	cmd.PersistentFlags().StringVarP(&token, "token", "t", "", "The GitLab token to use for authentication.")
-	_ = viper.BindPFlag("host", cmd.PersistentFlags().Lookup("host"))
-	_ = viper.BindPFlag("token", cmd.PersistentFlags().Lookup("token"))
+	_ = viper.BindPFlag("gitlab.host", cmd.PersistentFlags().Lookup("host"))
+	_ = viper.BindPFlag("gitlab.token", cmd.PersistentFlags().Lookup("token"))
 	cmd.Flags().StringVarP(&group, "group", "g", "", "The GitLab group to crawl.")
 	_ = cmd.MarkFlagRequired("group")
 
