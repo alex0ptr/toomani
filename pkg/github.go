@@ -51,6 +51,16 @@ func GitHubAPIBaseURL(host string) string {
 	}
 }
 
+// APIError reports an unexpected status code from the GitHub API.
+type APIError struct {
+	StatusCode int
+	Message    string
+}
+
+func (e *APIError) Error() string {
+	return e.Message
+}
+
 type GitHubRepoDto struct {
 	Name     string   `json:"name"`
 	FullName string   `json:"full_name"`
@@ -81,6 +91,14 @@ func (g *GitHub) BySpace(space business.Path) ([]business.Repository, error) {
 	if orgErr == nil {
 		log.Debugf("Found %d repositories from organization %s", len(orgRepos), space.String())
 		return orgRepos, nil
+	}
+
+	// Only a missing organization justifies trying the user endpoint. On an
+	// authentication or permission error the user endpoint may answer with an
+	// empty list, which would silently mask the real problem.
+	var apiErr *APIError
+	if !errors.As(orgErr, &apiErr) || apiErr.StatusCode != http.StatusNotFound {
+		return nil, orgErr
 	}
 	log.Debugf("Failed to fetch org repositories for %s: %v, trying user endpoint...", space.String(), orgErr)
 
@@ -138,16 +156,18 @@ func (g *GitHub) fetchRepositories(baseURL string, space business.Path) ([]busin
 
 		if resp.StatusCode != http.StatusOK {
 			body, _ := io.ReadAll(resp.Body)
+			var message string
 			switch resp.StatusCode {
 			case http.StatusUnauthorized:
-				return nil, fmt.Errorf("authentication failed (HTTP %d): check your GitHub token - %s", resp.StatusCode, string(body))
+				message = fmt.Sprintf("authentication failed (HTTP %d): check your GitHub token - %s", resp.StatusCode, string(body))
 			case http.StatusForbidden:
-				return nil, fmt.Errorf("access forbidden (HTTP %d): token may lack required permissions or rate limit exceeded - %s", resp.StatusCode, string(body))
+				message = fmt.Sprintf("access forbidden (HTTP %d): token may lack required permissions or rate limit exceeded - %s", resp.StatusCode, string(body))
 			case http.StatusNotFound:
-				return nil, fmt.Errorf("resource not found (HTTP %d): organization/user '%s' does not exist or is not accessible - %s", resp.StatusCode, space.String(), string(body))
+				message = fmt.Sprintf("resource not found (HTTP %d): organization/user '%s' does not exist or is not accessible - %s", resp.StatusCode, space.String(), string(body))
 			default:
-				return nil, fmt.Errorf("GitHub API request failed (HTTP %d): %s - Response: %s", resp.StatusCode, resp.Status, string(body))
+				message = fmt.Sprintf("GitHub API request failed (HTTP %d): %s - Response: %s", resp.StatusCode, resp.Status, string(body))
 			}
+			return nil, &APIError{StatusCode: resp.StatusCode, Message: message}
 		}
 
 		body, err := io.ReadAll(resp.Body)

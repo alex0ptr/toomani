@@ -29,6 +29,10 @@ func (g *GenerateRepositoryListing) RepositoriesBySpace(spacePath Path, matchPre
 		return nil, err
 	}
 	log.Debugf("found %d repositories", len(repositories))
+	if len(repositories) == 0 {
+		log.Warnf("no repositories found in %s - the generated configuration will be empty", spacePath)
+	}
+	found := len(repositories)
 
 	if len(matchPrefix) > 0 {
 		log.Debugf("keep repositories with prefix: %s", strings.Join(matchPrefix, ", "))
@@ -38,6 +42,10 @@ func (g *GenerateRepositoryListing) RepositoriesBySpace(spacePath Path, matchPre
 	if len(excludePrefix) > 0 {
 		log.Debugf("exclude repositories with prefix: %s", strings.Join(excludePrefix, ", "))
 		repositories = filtered(repositories, excludePrefix, false)
+	}
+
+	if found > 0 && len(repositories) == 0 {
+		log.Warnf("all %d repositories in %s were removed by the prefix filters", found, spacePath)
 	}
 
 	return repositories, nil
