@@ -1,5 +1,13 @@
 # toomani
 
+> [!NOTE]
+> **This functionality is now built into mani itself.**
+> Since v0.33.0 (GitHub) and v0.34.0 (GitLab), `mani init --source <provider>/<name>` creates a `mani.yaml` from the repositories of a group or organization, and `mani refresh` adds the ones created since (see [alajmo/mani#103](https://github.com/alajmo/mani/issues/103)).
+>
+> **The key difference:** mani's implementation relies on the provider's CLI (`gh` for GitHub, `glab` for GitLab) being installed and authenticated, whereas toomani talks to the GitHub and GitLab APIs directly and only needs a token.
+>
+> If the respective CLI is available on your machine anyway, I recommend using the built-in mani solution.
+
 The amount of repositories we have to manage is too damn high!
 Pulling all repositories from a specific group in your workspace can be tedious.  
 [Mani](https://manicli.com/) is an excellent tool for pulling and managing multiple repositories.
